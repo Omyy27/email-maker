@@ -181,6 +181,26 @@
   opacity: 0.8;
 }
 
+.cancelBtn {
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px;
+  border-radius: var(--radius-btn);
+  border: 1px solid var(--border-input);
+  background: transparent;
+  color: var(--color-text-medium);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.18s, border-color 0.18s;
+}
+
+.cancelBtn:hover {
+  background: var(--bg-hover);
+  border-color: var(--border-hover);
+}
+
 .loadingRow {
   display: flex;
   align-items: center;

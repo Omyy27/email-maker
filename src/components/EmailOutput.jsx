@@ -79,7 +79,7 @@ export default function EmailOutput({ email, loading, error, selectedTone, onReg
       )}
 
       {error && (
-        <div className={styles.error}>
+        <div className={styles.error} role="alert">
           <p>{error}</p>
         </div>
       )}

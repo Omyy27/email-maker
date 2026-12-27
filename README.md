@@ -3,7 +3,7 @@
 
 > Transforma tus ideas en correos impecables con IA.
 
-Lettercraft es una aplicación React que usa Ollama Cloud para convertir borradores en correos profesionales con el tono que elijas.
+Lettercraft es una aplicación React que usa IA (Groq, con plan gratuito, u Ollama) para convertir borradores en correos profesionales con el tono que elijas.
 
 ---
 
@@ -21,34 +21,69 @@ cd lettercraft
 npm install
 ```
 
-### 3. Configura tu API key
+### 3. Configura el proveedor de IA
 
-Copia el archivo de ejemplo y agrega tu clave:
+Copia el archivo de ejemplo y edita `.env`:
 
 ```bash
 cp .env.example .env
 ```
 
-Luego abre `.env` y reemplaza el valor:
+#### Opción recomendada: Groq (gratis)
+
+Crea una API key gratuita en https://console.groq.com/keys y añádela:
 
 ```env
+LLM_PROVIDER=groq
+GROQ_API_KEY=tu_api_key_groq
+GROQ_MODEL=openai/gpt-oss-120b
+```
+
+El plan gratuito de Groq permite **10 peticiones/minuto, 100 al día y 200.000 tokens/día**. La app ya limita a 10 peticiones/minuto por IP.
+
+#### Alternativa: Ollama local (gratis e ilimitado)
+
+No necesita API key:
+
+```env
+LLM_PROVIDER=ollama
+OLLAMA_HOST=http://localhost:11434
+OLLAMA_MODEL=qwen3.5:2b
+```
+
+#### Alternativa: Ollama Cloud (de pago)
+
+Ollama Cloud ya no tiene plan gratuito: requiere créditos o suscripción en https://ollama.com/plans.
+
+```env
+LLM_PROVIDER=ollama
 OLLAMA_API_KEY=tu_api_key_ollama
+OLLAMA_MODEL=gpt-oss:120b
 ```
 
-Opcionalmente puedes definir el modelo:
+#### Opciones generales
 
 ```env
-OLLAMA_MODEL=gpt-oss:120b
-VITE_OLLAMA_MODEL=gpt-oss:120b
+LLM_TIMEOUT_MS=25000
+RATE_LIMIT_PER_MIN=10
 ```
+
+- Si `LLM_PROVIDER` no se define, se usa Groq cuando existe `GROQ_API_KEY` y Ollama en caso contrario.
+- Para Ollama local con modelos en CPU puede hacer falta subir `LLM_TIMEOUT_MS` (máximo 55.000 ms); el cliente espera hasta 60 s.
 
 ### 4. Inicia el servidor de desarrollo
+
+```bash
+npm run dev
+```
+
+También puedes usar Netlify Dev para probar la función serverless real:
 
 ```bash
 npm run dev:netlify
 ```
 
-La app estará disponible en **http://localhost:8888** (Netlify Dev) y el frontend en Vite.
+La app estará disponible en **http://localhost:5173** con `npm run dev`, o en **http://localhost:8888** con Netlify Dev.
 
 ---
 
@@ -70,16 +105,57 @@ lettercraft/
 │   │   └── ToneSelector.module.css
 │   ├── hooks/
 │   │   └── useEmailGenerator.js    # Lógica de llamada a la API
-│   ├── constants.js                # Tonos, prompts y helpers
+│   ├── constants.js                # Tonos y helpers de UI
 │   ├── App.jsx
 │   ├── main.jsx
 │   └── index.css
+├── netlify/
+│   └── functions/
+│       ├── ollama.js               # Entry point de la Netlify Function
+│       └── _lib/                   # Lógica compartida dev/producción
+│           ├── handler.js
+│           ├── provider.js         # Selección Groq / Ollama
+│           ├── groqClient.js       # Cliente Groq (OpenAI-compatible)
+│           ├── ollamaClient.js
+│           ├── prompt.js
+│           ├── rateLimit.js
+│           ├── validate.js
+│           └── http.js
 ├── index.html
 ├── vite.config.js
 ├── package.json
+├── PLAN.md                         # Plan de mejoras y checklist
 ├── .env.example
 └── .gitignore
 ```
+
+---
+
+## 🔌 Contrato de la API
+
+`POST /api/ollama` (la ruta se mantiene por compatibilidad; el proveedor se elige en el servidor)
+
+```json
+{
+  "thoughts": "<p>Ideas del correo</p>",
+  "toneId": "formal",
+  "replyContext": "Correo original (opcional)"
+}
+```
+
+Respuesta correcta:
+
+```json
+{ "content": "<p>Correo generado...</p>" }
+```
+
+Respuesta de error:
+
+```json
+{ "error": { "code": "NO_CREDITS", "message": "..." } }
+```
+
+El modelo y el prompt viven únicamente en el servidor: el cliente no puede elegirlos ni inyectar mensajes.
 
 ---
 
@@ -87,8 +163,8 @@ lettercraft/
 
 | Comando         | Descripción                        |
 |-----------------|------------------------------------|
-| `npm run dev`   | Solo Vite (sin funciones serverless) |
-| `npm run dev:netlify` | Vite + Netlify Functions (recomendado) |
+| `npm run dev`   | Vite + middleware local de `/api/ollama` |
+| `npm run dev:netlify` | Vite + Netlify Functions (requiere Netlify CLI) |
 | `npm run build` | Build de producción en `/dist`     |
 | `npm run preview` | Preview del build de producción  |
 
@@ -96,7 +172,7 @@ lettercraft/
 
 ## ⚠️ Nota de seguridad
 
-La API key de Ollama Cloud se usa desde la Netlify Function y no se expone en el navegador.
+Las API keys (Groq u Ollama) se usan solo en el backend (Netlify Function o middleware de Vite) y no se exponen en el navegador. El endpoint valida la entrada, limita el tamaño de las peticiones y aplica un rate limit básico por IP.
 
 ---
 

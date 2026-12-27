@@ -13,7 +13,7 @@ export default function EmailComposer() {
   const [replyContext, setReplyContext] = useState('')
   const [showReply, setShowReply] = useState(false)
 
-  const { generatedEmail, loading, error, generate } = useEmailGenerator()
+  const { generatedEmail, loading, error, generate, cancel } = useEmailGenerator()
 
   const handleGenerate = () => generate({ thoughts, selectedTone, replyContext })
 
@@ -49,8 +49,10 @@ export default function EmailComposer() {
           {/* Reply context (optional) */}
           <div className={`card-base ${styles.card}`}>
             <button
+              type="button"
               className={styles.toggleBtn}
               onClick={() => setShowReply(!showReply)}
+              aria-expanded={showReply}
             >
               <span className={styles.toggleIcon}>{showReply ? '▾' : '▸'}</span>
               ¿Estás respondiendo a un correo?
@@ -89,6 +91,12 @@ export default function EmailComposer() {
               'Generar correo →'
             )}
           </button>
+
+          {loading && (
+            <button type="button" className={styles.cancelBtn} onClick={cancel}>
+              Cancelar generación
+            </button>
+          )}
         </section>
 
         {/* ── Right column ── */}

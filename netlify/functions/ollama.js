@@ -1,76 +1,23 @@
-import { Ollama } from 'ollama'
+import { handleRequest } from './_lib/handler.js'
+
+function getClientIp(event) {
+  return (
+    event.headers?.['x-nf-client-connection-ip'] ||
+    event.headers?.['x-forwarded-for']?.split(',')[0]?.trim() ||
+    event.headers?.['client-ip'] ||
+    'unknown'
+  )
+}
 
 export const handler = async (event) => {
-  if (event.httpMethod === 'OPTIONS') {
-    return {
-      statusCode: 204,
-      headers: {
-        'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Headers': 'Content-Type',
-        'Access-Control-Allow-Methods': 'POST, OPTIONS',
-      },
-      body: '',
-    }
+  let body = event.body || ''
+  if (event.isBase64Encoded) {
+    body = Buffer.from(body, 'base64').toString('utf8')
   }
 
-  if (event.httpMethod !== 'POST') {
-    return { statusCode: 405, body: 'Method Not Allowed' }
-  }
-
-  const apiKey = process.env.OLLAMA_API_KEY
-  if (!apiKey) {
-    return {
-      statusCode: 500,
-      headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' },
-      body: JSON.stringify({
-        error: 'OLLAMA_API_KEY no esta configurada en el servidor.',
-      }),
-    }
-  }
-
-  try {
-    const body = JSON.parse(event.body || '{}')
-    const model = body.model || process.env.OLLAMA_MODEL || 'gpt-oss:120b'
-    const messages = Array.isArray(body.messages) ? body.messages : []
-
-    const ollama = new Ollama({
-      host: process.env.OLLAMA_HOST || 'https://ollama.com',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-      },
-    })
-
-    const timeoutPromise = new Promise((_, reject) =>
-      setTimeout(() => reject(new Error('La solicitud a Ollama Cloud tardó demasiado. Intenta de nuevo.')), 60000)
-    )
-
-    const response = await Promise.race([
-      ollama.chat({
-        model,
-        messages,
-        stream: false,
-      }),
-      timeoutPromise,
-    ])
-
-    return {
-      statusCode: 200,
-      headers: {
-        'Content-Type': 'application/json',
-        'Access-Control-Allow-Origin': '*',
-      },
-      body: JSON.stringify(response),
-    }
-  } catch (err) {
-    return {
-      statusCode: 500,
-      headers: {
-        'Content-Type': 'application/json',
-        'Access-Control-Allow-Origin': '*',
-      },
-      body: JSON.stringify({
-        error: err?.message || 'Error interno al llamar a Ollama Cloud.',
-      }),
-    }
-  }
+  return handleRequest({
+    method: event.httpMethod,
+    body,
+    ip: getClientIp(event),
+  })
 }
