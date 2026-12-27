@@ -1,15 +1,24 @@
+export const LIMITS = {
+  thoughts: 5_000,
+  reply: 10_000,
+}
+
 export const TONES = [
-  { id: 'formal',      label: 'Formal',      icon: '◈', desc: 'Profesional y estructurado' },
-  { id: 'concise',     label: 'Conciso',     icon: '◉', desc: 'Directo al punto'            },
-  { id: 'warm',        label: 'Cálido',      icon: '◍', desc: 'Amigable y cercano'          },
-  { id: 'persuasive',  label: 'Persuasivo',  icon: '◎', desc: 'Convincente y claro'         },
-  { id: 'diplomatic',  label: 'Diplomático', icon: '◌', desc: 'Con tacto y equilibrado'     },
-  { id: 'assertive',   label: 'Asertivo',    icon: '●', desc: 'Directo y seguro'            },
+  { id: 'formal',      label: 'Formal',      desc: 'Profesional y estructurado' },
+  { id: 'concise',     label: 'Conciso',     desc: 'Directo al punto'            },
+  { id: 'warm',        label: 'Cálido',      desc: 'Amigable y cercano'          },
+  { id: 'persuasive',  label: 'Persuasivo',  desc: 'Convincente y claro'         },
+  { id: 'diplomatic',  label: 'Diplomático', desc: 'Con tacto y equilibrado'     },
+  { id: 'assertive',   label: 'Asertivo',    desc: 'Directo y seguro'            },
 ]
 
 export function stripHtml(html) {
   if (!html) return ''
-  return html.replace(/<[^>]*>/g, '').trim()
+  return String(html)
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
 }
 
 export function cleanEmailResponse(raw) {

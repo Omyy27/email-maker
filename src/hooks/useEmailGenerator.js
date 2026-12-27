@@ -32,14 +32,28 @@ function friendlyError(code, message, status) {
 
 export function useEmailGenerator() {
   const [generatedEmail, setGeneratedEmail] = useState('')
+  const [generatedTone, setGeneratedTone] = useState(null)
+  const [generatedInputs, setGeneratedInputs] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const controllerRef = useRef(null)
 
   const cancel = useCallback(() => {
-    controllerRef.current?.abort()
+    const controller = controllerRef.current
     controllerRef.current = null
+    controller?.abort()
     setLoading(false)
+  }, [])
+
+  const reset = useCallback(() => {
+    const controller = controllerRef.current
+    controllerRef.current = null
+    controller?.abort()
+    setLoading(false)
+    setGeneratedEmail('')
+    setGeneratedTone(null)
+    setGeneratedInputs(null)
+    setError('')
   }, [])
 
   const generate = useCallback(async ({ thoughts, selectedTone, replyContext }) => {
@@ -59,6 +73,8 @@ export function useEmailGenerator() {
     setLoading(true)
     setError('')
 
+    const normalizedReply = replyContext || ''
+
     try {
       const response = await fetch('/api/ollama', {
         method: 'POST',
@@ -66,7 +82,7 @@ export function useEmailGenerator() {
         body: JSON.stringify({
           thoughts,
           toneId: selectedTone,
-          replyContext: replyContext || '',
+          replyContext: normalizedReply,
         }),
         signal: controller.signal,
       })
@@ -97,11 +113,17 @@ export function useEmailGenerator() {
       }
 
       setGeneratedEmail(cleaned)
+      setGeneratedTone(selectedTone)
+      setGeneratedInputs({
+        thoughts,
+        toneId: selectedTone,
+        replyContext: normalizedReply,
+      })
     } catch (e) {
       if (controllerRef.current !== controller) return
 
       if (e?.name === 'AbortError') {
-        setError(timedOut ? MESSAGES.TIMEOUT : 'Generación cancelada.')
+        if (timedOut) setError(MESSAGES.TIMEOUT)
       } else {
         setError(e?.message || 'Ocurrió un error al generar el correo. Intenta de nuevo.')
       }
@@ -114,5 +136,14 @@ export function useEmailGenerator() {
     }
   }, [])
 
-  return { generatedEmail, loading, error, generate, cancel }
+  return {
+    generatedEmail,
+    generatedTone,
+    generatedInputs,
+    loading,
+    error,
+    generate,
+    cancel,
+    reset,
+  }
 }

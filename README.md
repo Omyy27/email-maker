@@ -101,6 +101,9 @@ lettercraft/
 │   │   ├── EmailOutput.module.css
 │   │   ├── Header.jsx
 │   │   ├── Header.module.css
+│   │   ├── icons.jsx               # Iconos SVG accesibles
+│   │   ├── RichTextEditor.jsx      # Editor enriquecido y popover de enlace
+│   │   ├── RichTextEditor.module.css
 │   │   ├── ToneSelector.jsx        # Selector de tonos
 │   │   └── ToneSelector.module.css
 │   ├── hooks/
@@ -180,6 +183,12 @@ Las API keys (Groq u Ollama) se usan solo en el backend (Netlify Function o midd
 
 - **6 tonos disponibles**: Formal, Conciso, Cálido, Persuasivo, Diplomático, Asertivo
 - **Contexto de respuesta** (opcional): pega el correo original para generar una respuesta adecuada
-- **Copiar al portapapeles** con confirmación visual
-- **Regenerar** el correo sin perder los inputs
-- Diseño responsivo con paleta azul/blanco/gris
+- **Editor enriquecido**: negrita, cursiva, listas, enlaces seguros mediante popover inline y deshacer/rehacer
+- **Borrador local**: guarda ideas, tono y contexto de respuesta en `localStorage` (`lettercraft:draft:v1`); el correo generado no se guarda y el botón **Limpiar** restablece todo
+- **Estados completos**: carga, cancelar, error con reintento, regeneración con aviso y correo anterior conservado ante fallos
+- **Límites visibles**: contadores de 5.000 caracteres para el borrador y 10.000 para el contexto de respuesta, con bloqueo y aviso al superarlos
+- **Copiar al portapapeles** con formato o texto plano, confirmación visual, aviso de error y HTML saneado con DOMPurify
+- **Aviso de revisión IA** junto al resultado: la IA puede inventar nombres, fechas o datos
+- **Tipografía editorial**: Fraunces (marca y títulos), Plus Jakarta Sans (interfaz y correo) y JetBrains Mono (pasos y contadores)
+- **Accesibilidad**: contraste AA, foco visible, navegación por teclado, etiquetas ARIA, regiones en vivo y respeto por `prefers-reduced-motion`
+- **Diseño responsivo real**: sin desbordamiento horizontal desde 320 px, tonos en 2 columnas en móvil y cabecera alineada con las tarjetas
